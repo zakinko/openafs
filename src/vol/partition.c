@@ -664,33 +664,58 @@ VAttachPartitions(void)
 }
 #endif
 #if defined(AFS_DARWIN_ENV) || defined(AFS_XBSD_ENV)
+#ifdef HAVE_GETMNTINFO_STATVFS
+typedef struct statvfs mounts_t;
+#else
+typedef struct statfs mounts_t;
+#endif
+
+static int
+MountIsReadOnly(mounts_t *m)
+{
+#ifdef HAVE_GETMNTINFO_STATVFS
+    return (m->f_flag & ST_RDONLY) != 0;
+#else
+    return (m->f_flags & MNT_RDONLY) != 0;
+#endif
+}
+
+/*
+ * Walk the mounted file systems, as the Linux code does with /proc/mounts.
+ * This used to walk /etc/fstab instead, so a /vicepXX mounted by other
+ * means than fstab, such as a ZFS dataset, was passed over as "not a
+ * separate partition" unless it carried an AlwaysAttach file.
+ */
 int
 VAttachPartitions(void)
 {
     int errors = 0;
-    struct fstab *fsent;
+    int i, nmounts;
+    mounts_t *mounts;
 
-    if (setfsent() < 0) {
+    nmounts = getmntinfo(&mounts, MNT_NOWAIT);
+    if (nmounts <= 0) {
 	Log("Error listing filesystems.\n");
 	exit(-1);
     }
 
-    while ((fsent = getfsent())) {
-	if (strcmp(fsent->fs_type, "rw") != 0)
+    for (i = 0; i < nmounts; i++) {
+	char *part = mounts[i].f_mntonname;
+
+	if (MountIsReadOnly(&mounts[i]))
 	    continue;
 
 	/* Skip this Partition? */
-	if (VIsNeverAttach(fsent->fs_file))
+	if (VIsNeverAttach(part))
 	    continue;
 
 	/* If we're going to always attach this partition, do it later. */
-	if (VIsAlwaysAttach(fsent->fs_file, NULL))
+	if (VIsAlwaysAttach(part, NULL))
 	    continue;
 
-	if (VCheckPartition(fsent->fs_file, fsent->fs_spec, 0) < 0)
+	if (VCheckPartition(part, mounts[i].f_mntfromname, 0) < 0)
 	    errors++;
     }
-    endfsent();
 
     /* Process the always-attach partitions, if any. */
     VAttachPartitions2();

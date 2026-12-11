@@ -1537,9 +1537,9 @@ procedure, but is no longer needed.  It should not be used.</para>
       <title>Volume Headers on Server Partitions</title>
 
       <para>A partition that houses AFS volumes must be mounted at a subdirectory of the machine's root ( / ) directory (not, for
-      instance under the <emphasis role="bold">/usr</emphasis> directory). The file server machine's file system registry file
-      (<emphasis role="bold">/etc/fstab</emphasis> or equivalent) must correctly map the directory name and the partition's device
-      name. The directory name is of the form <emphasis role="bold">/vicep</emphasis>index, where each index is one or two lowercase
+      instance under the <emphasis role="bold">/usr</emphasis> directory). The File Server looks for partitions in the machine's table
+      of mounted file systems; an entry in the file system registry file (<emphasis role="bold">/etc/fstab</emphasis>
+      or equivalent) is the usual way to have it mounted when the machine starts. The directory name is of the form <emphasis role="bold">/vicep</emphasis>index, where each index is one or two lowercase
       letters. By convention, the first AFS partition on a machine is mounted at <emphasis role="bold">/vicepa</emphasis>, the
       second at <emphasis role="bold">/vicepb</emphasis>, and so on. If there are more than 26 partitions, continue with <emphasis
       role="bold">/vicepaa</emphasis>, <emphasis role="bold">/vicepab</emphasis> and so on. The <emphasis>OpenAFS Release
@@ -4462,8 +4462,9 @@ procedure, but is no longer needed.  It should not be used.</para>
 
     <para>Mount each <emphasis role="bold">/vicep</emphasis> directory directly under the local file system's root directory (
     <emphasis role="bold">/</emphasis> ), not as a subdirectory of any other directory; for example, <emphasis
-    role="bold">/usr/vicepa</emphasis> is not an acceptable location. You must also map the directory to the partition's device name
-    in the file server machine's file systems registry file (<emphasis role="bold">/etc/fstab</emphasis> or equivalent).</para>
+    role="bold">/usr/vicepa</emphasis> is not an acceptable location. The File Server looks for partitions among the mounted file
+    systems, so also map the directory to the partition's device name in the file server machine's file systems registry file (<emphasis
+    role="bold">/etc/fstab</emphasis> or equivalent), or otherwise arrange for it to be mounted when the machine starts.</para>
 
     <para>These instructions assume that the machine's AFS initialization file includes the following command to restart the BOS
     Server after each reboot. The BOS Server starts the other AFS server processes listed in the local <emphasis
