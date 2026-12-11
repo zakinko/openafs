@@ -78,8 +78,6 @@
 #ifdef AFS_LINUX_ENV
 #include <mntent.h>
 #include <sys/statfs.h>
-#else
-#include <fstab.h>
 #endif
 #endif
 #endif
@@ -674,29 +672,47 @@ int
 VAttachPartitions(void)
 {
     int errors = 0;
-    struct fstab *fsent;
+    int i, nmounts;
+# ifdef AFS_NBSD30_ENV
+    struct statvfs *mounts = NULL;
+# else
+    struct statfs *mounts = NULL;
+# endif
 
-    if (setfsent() < 0) {
+    /*
+     * Don't just look in /etc/fstab, because that will miss filesystems
+     * mounted by other means (such as ZFS datasets).
+     */
+    nmounts = getmntinfo(&mounts, MNT_NOWAIT);
+    if (nmounts <= 0) {
 	Log("Error listing filesystems.\n");
 	exit(-1);
     }
 
-    while ((fsent = getfsent())) {
-	if (strcmp(fsent->fs_type, "rw") != 0)
+    for (i = 0; i < nmounts; i++) {
+	char *part = mounts[i].f_mntonname;
+
+# ifdef AFS_NBSD30_ENV
+	if ((mounts[i].f_flag & ST_RDONLY) != 0) {
 	    continue;
+	}
+# else
+	if ((mounts[i].f_flags & MNT_RDONLY) != 0) {
+	    continue;
+	}
+# endif
 
 	/* Skip this Partition? */
-	if (VIsNeverAttach(fsent->fs_file))
+	if (VIsNeverAttach(part))
 	    continue;
 
 	/* If we're going to always attach this partition, do it later. */
-	if (VIsAlwaysAttach(fsent->fs_file, NULL))
+	if (VIsAlwaysAttach(part, NULL))
 	    continue;
 
-	if (VCheckPartition(fsent->fs_file, fsent->fs_spec, 0) < 0)
+	if (VCheckPartition(part, mounts[i].f_mntfromname, 0) < 0)
 	    errors++;
     }
-    endfsent();
 
     /* Process the always-attach partitions, if any. */
     VAttachPartitions2();
