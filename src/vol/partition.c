@@ -382,9 +382,12 @@ VIsAlwaysAttach(char *part, int *awouldattach)
 	*awouldattach = 1;
     }
 
-    strncpy(checkfile, part, 100);
-    strcat(checkfile, OS_DIRSEP);
-    strcat(checkfile, VICE_ALWAYSATTACH_FILE);
+    ret = snprintf(checkfile, sizeof(checkfile), "%s" OS_DIRSEP "%s", part,
+		   VICE_ALWAYSATTACH_FILE);
+    if (ret < 0 || ret >= sizeof(checkfile)) {
+	/* Far too long for a /vicepXX. */
+	return 0;
+    }
 
     ret = afs_stat(checkfile, &st);
     return (ret < 0) ? 0 : 1;
@@ -407,9 +410,12 @@ VIsNeverAttach(char *part)
     if (strncmp(part, VICE_PARTITION_PREFIX, VICE_PREFIX_SIZE))
 	return 0;
 
-    strncpy(checkfile, part, 100);
-    strcat(checkfile, OS_DIRSEP);
-    strcat(checkfile, VICE_NEVERATTACH_FILE);
+    ret = snprintf(checkfile, sizeof(checkfile), "%s" OS_DIRSEP "%s", part,
+		   VICE_NEVERATTACH_FILE);
+    if (ret < 0 || ret >= sizeof(checkfile)) {
+	/* Far too long for a /vicepXX. */
+	return 0;
+    }
 
     ret = afs_stat(checkfile, &st);
     return (ret < 0) ? 0 : 1;
